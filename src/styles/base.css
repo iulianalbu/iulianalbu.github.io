@@ -7,11 +7,14 @@
   --dark-700: #333333;
   --dark-800: #1c1c1c;
   --dark-900: #0d0d0d;
-  --brand-500: var(--dark-900);
-  --brand-text: var(--light-100);
+  --accent: #c6fb50;
+  --accent-text: var(--dark-900);
+  --brand-500: var(--accent);
+  --brand-text: var(--accent-text);
 
   /* Typography primitives */
   --primary-family: var(--font-defonte, var(--font-inter, system-ui, sans-serif));
+  --button-family: var(--primary-family);
   --primary-regular: 400;
   --primary-medium: 500;
   --primary-bold: 700;
@@ -233,7 +236,6 @@
 :root,
 .theme-light,
 .theme-dark .theme-invert,
-.theme-dark .theme-brand,
 .theme-brand .theme-invert {
   color-scheme: light;
 
@@ -244,15 +246,16 @@
   --text: var(--dark-900);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
+  --accent-ink: color-mix(in srgb, var(--accent), black 50%);
+  --heading-accent: var(--accent-ink);
 
   --selection-background: var(--text);
   --selection-text: var(--background);
 
-  --button-background: var(--text);
+  --button-background: var(--accent);
   --button-border: var(--button-background);
-  --button-text: var(--background);
-  --button-background-hover: color-mix(in lab, var(--text) 75%, var(--background));
+  --button-text: var(--accent-text);
+  --button-background-hover: var(--text);
   --button-border-hover: var(--button-background-hover);
   --button-text-hover: var(--background);
 
@@ -266,7 +269,7 @@
   --link-text: var(--text);
   --link-border: var(--border);
   --link-text-hover: var(--text);
-  --link-border-hover: var(--text);
+  --link-border-hover: var(--accent);
 }
 
 .theme-dark,
@@ -280,15 +283,16 @@
   --text: var(--light-100);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
+  --accent-ink: var(--accent);
+  --heading-accent: var(--accent-ink);
 
   --selection-background: var(--text);
   --selection-text: var(--background);
 
-  --button-background: var(--text);
+  --button-background: var(--accent);
   --button-border: var(--button-background);
-  --button-text: var(--background);
-  --button-background-hover: color-mix(in lab, var(--text) 75%, var(--background));
+  --button-text: var(--accent-text);
+  --button-background-hover: var(--text);
   --button-border-hover: var(--button-background-hover);
   --button-text-hover: var(--background);
 
@@ -302,11 +306,15 @@
   --link-text: var(--text);
   --link-border: var(--border);
   --link-text-hover: var(--text);
-  --link-border-hover: var(--text);
+  --link-border-hover: var(--accent);
 }
 
+/* Lime surface: the accent flips to dark so accent touches stay visible. */
 .theme-brand {
-  color-scheme: dark;
+  color-scheme: light;
+  --accent: var(--brand-text);
+  --accent-text: var(--brand-500);
+  --accent-ink: var(--text);
 
   --background: var(--brand-500);
   --background-2: color-mix(in lab, var(--background) 90%, var(--text));
@@ -315,7 +323,7 @@
   --text: var(--brand-text);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
+  --heading-accent: color-mix(in srgb, var(--text), white 20%);
 
   --selection-background: var(--text);
   --selection-text: var(--background);
@@ -323,16 +331,16 @@
   --button-background: var(--brand-text);
   --button-border: var(--button-background);
   --button-text: var(--background);
-  --button-background-hover: color-mix(in lab, var(--button-background) 75%, var(--background));
+  --button-background-hover: var(--light-100);
   --button-border-hover: var(--button-background-hover);
-  --button-text-hover: var(--background);
+  --button-text-hover: var(--dark-900);
 
   --button-2-background: transparent;
   --button-2-border: var(--border);
   --button-2-text: var(--text);
-  --button-2-background-hover: var(--text);
+  --button-2-background-hover: var(--light-100);
   --button-2-border-hover: var(--button-2-background-hover);
-  --button-2-text-hover: var(--background);
+  --button-2-text-hover: var(--dark-900);
 
   --link-text: var(--text);
   --link-border: var(--border);
@@ -363,6 +371,8 @@ body {
   min-height: 100svh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* DeFonte Plus ships overlapping default ligatures ("Te", "de", "nd", "th") that garble text. */
+  font-variant-ligatures: none;
   overflow-x: clip;
   > main {
     display: flex;
@@ -458,7 +468,7 @@ select:has(option[value=""]:checked) {
 }
 
 :focus-visible {
-  outline-color: var(--text);
+  outline-color: var(--accent-ink);
   outline-offset: var(--focus-offset);
   outline-width: var(--focus-width);
   outline-style: solid;

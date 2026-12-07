@@ -2,7 +2,7 @@
 import Layout from "@/layouts/BaseLayout.astro";
 import Section from "@/components/wrapper/Section.astro";
 import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
-import Grid from "@/components/wrapper/Grid.astro";
+import PhotoColumns from "@/components/content/PhotoColumns.astro";
 import Eyebrow from "@/components/typography/Eyebrow.astro";
 import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
@@ -32,7 +32,7 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
   </Section>
   <!-- photos -->
   <Section paddingTop="none">
-    <Grid small={2} large={3}>
+    <PhotoColumns>
       {gallery.map((photo) => (
         <Card
           eyebrow={photo.date}
@@ -41,8 +41,9 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
           image={images[`/src/assets/images/gallery/${photo.file}`].default}
           imageAlt={photo.location}
           grain
+          detect={photo.detect}
         />
       ))}
-    </Grid>
+    </PhotoColumns>
   </Section>
 </Layout>

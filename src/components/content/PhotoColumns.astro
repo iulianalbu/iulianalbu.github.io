@@ -1,0 +1,92 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+};
+
+const { render = true, class: className, ...rest } = Astro.props;
+---
+
+{/* Masonry: items keep their own height across 2, 3 or 4 columns, first items along the top row. */}
+{render && (
+  <div class:list={["photo-columns_wrap", className]} {...rest}>
+    <slot />
+  </div>
+)}
+
+<script>
+  // Deals items in order into the shortest column, so the first ones sit along the
+  // top row instead of filling column one. Without script the CSS columns still work.
+  document.querySelectorAll<HTMLElement>(".photo-columns_wrap").forEach((wrap) => {
+    const items = [...wrap.children] as HTMLElement[];
+    let count = 0;
+    const split = () => {
+      const next = parseInt(getComputedStyle(wrap).getPropertyValue("--_cols")) || 1;
+      if (next === count) return;
+      count = next;
+      // Measure in the CSS-column layout, where every item already has the column width.
+      wrap.classList.remove("split");
+      wrap.replaceChildren(...items);
+      const heights = items.map((item) => item.offsetHeight);
+      const columns = Array.from({ length: count }, () => {
+        const column = document.createElement("div");
+        column.className = "photo-columns_column";
+        return column;
+      });
+      const filled = new Array(count).fill(0);
+      items.forEach((item, i) => {
+        const shortest = filled.indexOf(Math.min(...filled));
+        columns[shortest].append(item);
+        filled[shortest] += heights[i];
+      });
+      wrap.replaceChildren(...columns);
+      wrap.classList.add("split");
+    };
+    split();
+    new ResizeObserver(split).observe(wrap);
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .photo-columns_wrap {
+      --_gap: var(--site-gutter);
+      --_cols: 1;
+      width: 100%;
+      columns: var(--_cols);
+      column-gap: var(--_gap);
+      @media (width >= 30rem) {
+        --_cols: 2;
+      }
+      @media (width >= 48rem) {
+        --_cols: 3;
+      }
+      @media (width >= 80rem) {
+        --_cols: 4;
+      }
+      > * {
+        break-inside: avoid;
+        margin-block-end: var(--_gap);
+      }
+
+      &.split {
+        display: flex;
+        align-items: start;
+        gap: var(--_gap);
+        > * {
+          margin-block-end: 0;
+        }
+      }
+    }
+
+    .photo-columns_column {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+    }
+  }
+</style>

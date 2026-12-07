@@ -1,6 +1,5 @@
 ---
 import NavLink from "@/components/global/NavLink.astro";
-import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
 import { SITE_NAME } from "@/consts.ts";
 
 interface Props {
@@ -17,6 +16,15 @@ const { render = true, navOverlap = false } = Astro.props;
   <header class:list={["nav_wrap", navOverlap && "nav-overlap"]}>
     <div class="nav_inner">
       <a class="nav_logo" href="/">{SITE_NAME}</a>
+      <button
+        class="nav_toggle"
+        type="button"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="nav-menu"
+      >
+        <span class="nav_toggle_icon" />
+      </button>
       <nav class="nav_menu" id="nav-menu" aria-label="Main">
         <div class="nav_menu_inner">
           <ul class="nav_links">
@@ -26,18 +34,6 @@ const { render = true, navOverlap = false } = Astro.props;
           </ul>
         </div>
       </nav>
-      <div class="nav_actions">
-        <ThemeToggle />
-        <button
-          class="nav_toggle"
-          type="button"
-          aria-label="Menu"
-          aria-expanded="false"
-          aria-controls="nav-menu"
-        >
-          <span class="nav_toggle_icon" />
-        </button>
-      </div>
     </div>
   </header>
 )}
@@ -123,11 +119,6 @@ const { render = true, navOverlap = false } = Astro.props;
       align-items: center;
       justify-content: space-between;
       gap: 0 var(--space-6);
-    }
-
-    .nav_actions {
-      display: flex;
-      align-items: center;
     }
 
     /* Bar height */
@@ -268,7 +259,6 @@ const { render = true, navOverlap = false } = Astro.props;
 
       .nav_menu {
         position: static;
-        margin-inline-start: auto;
         display: block;
         visibility: visible;
         background-color: transparent;
@@ -295,7 +285,7 @@ const { render = true, navOverlap = false } = Astro.props;
       .nav_link {
         padding-block: 0;
         &[aria-current="page"] {
-          text-decoration: underline;
+          text-decoration: underline var(--focus-width) var(--accent);
         }
       }
     }

@@ -38,6 +38,22 @@ export default defineConfig({
       },
     },
     {
+      // Normale on its own family, so buttons can use it without changing body text.
+      name: "DeFonte Plus Normale",
+      cssVariable: "--font-defonte-normale",
+      provider: fontProviders.local(),
+      options: {
+        variants: [
+          {
+            // Normale is the cut between Léger and DemiGras; buttons use it at 500.
+            weight: "400 500",
+            style: "normal",
+            src: ["./src/assets/fonts/DeFontePlus-Normale.woff2"],
+          },
+        ],
+      },
+    },
+    {
       name: "Inter",
       cssVariable: "--font-inter",
       provider: fontProviders.local(),

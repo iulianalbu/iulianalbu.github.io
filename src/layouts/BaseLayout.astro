@@ -7,7 +7,7 @@ import Footer from "@/components/global/Footer.astro";
 import type { SeoProps } from "@/types.ts";
 
 type Props = SeoProps & {
-  /** Theme for the whole page. `inherit` follows the visitor's saved choice, then their OS setting. */
+  /** Theme for the whole page; the site is dark. `inherit` leaves the root defaults in place. */
   theme?: "inherit" | "light" | "dark" | "brand";
   /**
    * Fix the nav over the page rather than letting it stick in flow, so the
@@ -18,7 +18,7 @@ type Props = SeoProps & {
 };
 
 const {
-  theme = "inherit",
+  theme = "dark",
   navOverlap = false,
   schemaType = "WebPage",
   ...seo
@@ -29,19 +29,6 @@ const {
 <html lang="en" class:list={[theme !== "inherit" && `theme-${theme}`]}>
   <head>
     <BaseHead {...seo} schemaType={schemaType} />
-    {theme === "inherit" && (
-      <script is:inline>
-        (function () {
-          var t;
-          try {
-            t = localStorage.getItem("theme");
-          } catch (e) {}
-          if (t !== "light" && t !== "dark")
-            t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-          document.documentElement.classList.add("theme-" + t);
-        })();
-      </script>
-    )}
     <slot name="head" />
   </head>
   <body>

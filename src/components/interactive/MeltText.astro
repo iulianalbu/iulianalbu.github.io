@@ -1,0 +1,204 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "@/utils/unique-id.ts";
+
+type Props = HTMLAttributes<"span"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** A stand-in cursor drifts back and forth along the text, pausing at random, so letters melt on their own while on screen. Hover takes over. Single-line text. */
+  auto?: boolean;
+};
+
+const { render = true, auto = false, class: className, ...rest } = Astro.props;
+const filter = uid("melt-text");
+---
+
+{/* Letters near a resting pointer slide together and fuse, more the longer it stays. Wrap plain text. */}
+{render && (
+  <span class:list={["melt-text_wrap", className]} data-filter={filter} data-auto={auto || undefined} {...rest}>
+    <slot />
+    {/* Gooey filter: blurs the letters, then thresholds the alpha so near letters fuse like liquid. */}
+    <svg class="melt-text_filter" aria-hidden="true" focusable="false">
+      <filter id={filter} color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="180%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="0" result="blur" />
+        <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10" result="goo" />
+        <feMerge>
+          <feMergeNode in="goo" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </svg>
+  </span>
+)}
+
+<script>
+  type Letter = {
+    el: HTMLElement;
+    word: HTMLElement;
+    x: number;
+    y: number;
+    heat: number;
+    m: number;
+    dx: number;
+  };
+
+  const melt = (wrap: HTMLElement) => {
+    const blur = wrap.querySelector("feGaussianBlur");
+    const text = wrap.textContent?.trim() ?? "";
+    if (!blur || !text) return;
+    const filter = `url(#${wrap.dataset.filter})`;
+
+    // Screen readers get the text whole; the letters are for show.
+    const label = document.createElement("span");
+    label.className = "sr-only";
+    label.textContent = text;
+    const shown = document.createElement("span");
+    shown.setAttribute("aria-hidden", "true");
+    const letters: Letter[] = [];
+    text.split(/(\s+)/).forEach((part) => {
+      if (!part.trim()) return shown.append(part);
+      const word = document.createElement("span");
+      word.className = "melt-text_word";
+      for (const char of part) {
+        const el = document.createElement("span");
+        el.className = "melt-text_letter";
+        el.textContent = char;
+        word.append(el);
+        letters.push({ el, word, x: 0, y: 0, heat: 0, m: 0, dx: 0 });
+      }
+      shown.append(word);
+    });
+    [...wrap.childNodes].forEach((node) => node.nodeName !== "svg" && node.remove());
+    wrap.prepend(label, shown);
+
+    let size = 1;
+    let lineHeight = 1;
+    // Relative to the wrap, with each letter's own slide taken back out so measuring
+    // mid-melt is safe. (Offsets would shift: a filtered word becomes their parent.)
+    const measure = () => {
+      size = parseFloat(getComputedStyle(wrap).fontSize);
+      const origin = wrap.getBoundingClientRect();
+      letters.forEach((l) => {
+        const r = l.el.getBoundingClientRect();
+        l.x = r.left + r.width / 2 - l.dx * size - origin.left;
+        l.y = r.top + r.height / 2 - origin.top;
+        lineHeight = r.height || size;
+      });
+    };
+
+    let pointer: { x: number; y: number } | null = null;
+    // Stand-in pointer for `auto`.
+    let ghost: { x: number; y: number } | null = null;
+    let at: { x: number; y: number } | null = null;
+    let frame = 0;
+    let drift: ((time: number) => void) | null = null;
+    let visible = false;
+    // Wide along the line, short across it: nothing past three quarters of a line
+    // above or below, so the effect spans at most 1.5 lines.
+    const near = (l: Letter) => {
+      if (!at) return 0;
+      const dy = Math.abs(at.y - l.y) / lineHeight;
+      if (dy > 0.75) return 0;
+      return Math.exp(-(((at.x - l.x) / size / 0.45) ** 2) - (dy / 0.45) ** 2);
+    };
+
+    const tick = (time: number) => {
+      drift?.(time);
+      let active = false;
+      let hottest = 0;
+      const hot = new Set<HTMLElement>();
+      at = pointer ?? ghost;
+      for (const l of letters) {
+        const touch = near(l);
+        // Heat builds steadily while the pointer rests (about 4 seconds to full);
+        // the melt eases out from it, so it reacts quickly and then slowly finishes
+        // fusing the pair. Cools in about 2 seconds.
+        l.heat = touch > 0.05 ? Math.min(1, l.heat + touch * 0.004) : l.heat * 0.97;
+        l.m += (1 - (1 - l.heat) ** 3 - l.m) * 0.15;
+        if (at) {
+          const toward = Math.max(-1, Math.min(1, (at.x - l.x) / size / 0.3));
+          l.dx += (toward * 0.09 * l.m - l.dx) * 0.1;
+        } else l.dx *= 0.95;
+        l.el.style.transform = `translateX(${l.dx.toFixed(3)}em)`;
+        if (l.m > 0.02) hot.add(l.word);
+        hottest = Math.max(hottest, l.m);
+        if (l.heat > 0.01 || l.m > 0.01 || Math.abs(l.dx) > 0.002) active = true;
+      }
+      blur.setAttribute("stdDeviation", (size * 0.045 * hottest).toFixed(2));
+      // Goo only on melting words: on cold ones it would round off the strokes.
+      letters.forEach((l) => (l.word.style.filter = hot.has(l.word) ? filter : ""));
+      frame = active || at || (drift && visible) ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    wrap.addEventListener("pointerenter", measure);
+    wrap.addEventListener("pointermove", (event) => {
+      const rect = wrap.getBoundingClientRect();
+      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      wake();
+    });
+    wrap.addEventListener("pointerleave", () => (pointer = null));
+
+    if (!wrap.dataset.auto) return;
+    let dir = Math.random() < 0.5 ? 1 : -1;
+    let speed = 0.6;
+    let gx = 0;
+    let last = 0;
+    let pauseUntil = 0;
+    // Drifts at 0.4–0.9 em a second, turning at each end, and now and then rests
+    // for 0.8–2 seconds so the pair under it fuses further.
+    drift = (time) => {
+      const dt = Math.min(0.05, (time - (last || time)) / 1000);
+      last = time;
+      if (!visible || pointer) return void (ghost = null);
+      const start = letters[0].x - 0.3 * size;
+      const end = letters[letters.length - 1].x + 0.3 * size;
+      if (!ghost) gx = dir > 0 ? start : end;
+      if (time >= pauseUntil) {
+        gx += dir * speed * size * dt;
+        if (Math.random() < dt * 0.3) pauseUntil = time + 800 + Math.random() * 1200;
+        if ((dir > 0 && gx > end) || (dir < 0 && gx < start)) {
+          dir = -dir;
+          speed = 0.4 + Math.random() * 0.5;
+        }
+      }
+      ghost = { x: gx, y: letters[0].y };
+    };
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) return;
+      measure();
+      last = 0;
+      wake();
+    }).observe(wrap);
+  };
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    document.querySelectorAll<HTMLElement>(".melt-text_wrap").forEach(melt);
+</script>
+
+<style is:global>
+  @layer components {
+    .melt-text_wrap {
+      position: relative;
+      cursor: default;
+    }
+
+    .melt-text_filter {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+
+    .melt-text_word {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .melt-text_letter {
+      display: inline-block;
+    }
+  }
+</style>

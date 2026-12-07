@@ -9,8 +9,8 @@ import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
 import Button from "@/components/Button.astro";
 import Card from "@/components/item/Card.astro";
-import Img from "@/components/media/Img.astro";
-import Overlay from "@/components/media/Overlay.astro";
+import DotImage from "@/components/media/DotImage.astro";
+import MeltText from "@/components/interactive/MeltText.astro";
 import Accordion from "@/components/interactive/Accordion.astro";
 import AccordionItem from "@/components/interactive/AccordionItem.astro";
 import avatar from "@/assets/images/avatar.jpg";
@@ -62,20 +62,41 @@ const experience = [
     heading: "Web Developer Intern · Aquila Expres",
     text: "Built authentication and messaging features for a social media platform.",
   },
+  {
+    eyebrow: "2014 – 2018",
+    heading: "Computer Science · University 'Dunarea de Jos' of Galati",
+    text: "Studied Computer Science, completing the full four-year programme.",
+  },
 ];
 
 const skills = [
   {
-    heading: "TypeScript",
-    text: "Core language across frontend and backend, used to lead large-scale projects and mentor teams.",
+    heading: "OT & Industrial Security",
+    text: "Architects real-time asset discovery, network monitoring and incident detection for industrial environments, where an outage or a breach stops physical operations.",
   },
   {
-    heading: "Software Architecture",
-    text: "Building scalable enterprise platforms and secure software architecture.",
+    heading: "Software Architecture & Systems Design",
+    text: "Designs secure, scalable enterprise platforms: service boundaries, data flow and the trade-offs a team can live with for years.",
   },
   {
-    heading: "Systems Design",
-    text: "Turning complex challenges into practical solutions.",
+    heading: "AI-Native Engineering",
+    text: "Builds with AI agents across the whole delivery cycle, from architecture spikes to code review, and leads teams in adopting them with the guardrails security-critical software demands.",
+  },
+  {
+    heading: "Technical Leadership",
+    text: "Has led distributed teams of up to 10 across frontend, backend and site reliability, mentoring engineers and setting the standards they ship by.",
+  },
+  {
+    heading: "Full-Stack TypeScript & .NET",
+    text: "TypeScript end to end: Angular today, React by preference, Node.js services on the backend, and for the last two years the .NET backend of the current product too. An early adopter of tools like Vite and Biome that make teams faster.",
+  },
+  {
+    heading: "Performance & Reliability",
+    text: "Measures and improves real-world performance with Web Vitals, and keeps releases dependable through solid CI/CD.",
+  },
+  {
+    heading: "Beyond the Web",
+    text: "Ships outside the browser too: a macOS app, Android apps in Kotlin and Python backend services, side projects that keep the range wide.",
   },
 ];
 ---
@@ -98,14 +119,16 @@ const skills = [
         distributed teams across frontend, backend and site reliability, on
         products used by hundreds of thousands of people daily.
       </Paragraph>
-      <Paragraph maxWidth={40}>
-        Based in Romania. Speaks English and Romanian. Computer Science,
-        University 'Dunarea de Jos' of Galati, 2014–2018.
+      <Paragraph variant="small" maxWidth={40} style="margin-top: var(--space-6)">
+        Based in Romania · English, Romanian
       </Paragraph>
-      <div slot="column2" class="position-relative">
-        <Img src={avatar} alt="Portrait of Iulian Albu" loading="eager" />
-        <Overlay variant="grain" />
-      </div>
+      <DotImage
+        slot="column2"
+        src={avatar}
+        alt="Portrait of Iulian Albu"
+        still
+        detect={[{ label: "face", box: [0.36, 0.3, 0.36, 0.48] }]}
+      />
     </ContentWrapper>
   </Section>
   <!-- experience -->
@@ -130,7 +153,7 @@ const skills = [
   <Section>
     <ContentWrapper variant="columns">
       <Eyebrow>Skills</Eyebrow>
-      <Heading maxWidth={17}>Technical skills</Heading>
+      <Heading maxWidth={17}>Expertise</Heading>
       <Accordion slot="column2" openFirst={true}>
         {skills.map((skill) => (
           <AccordionItem heading={skill.heading}>
@@ -144,7 +167,7 @@ const skills = [
   <Section theme="brand">
     <ContentWrapper centered={true}>
       <Eyebrow>Contact</Eyebrow>
-      <Heading maxWidth={17}>Let's talk</Heading>
+      <Heading maxWidth={17}><MeltText auto>Let's talk</MeltText></Heading>
       <ButtonWrapper>
         <Button href="mailto:contact@iulianalbu.dev">
           contact@iulianalbu.dev

@@ -6,13 +6,14 @@ import Eyebrow from "@/components/typography/Eyebrow.astro";
 import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
 import DotImage from "@/components/media/DotImage.astro";
+import MeltText from "@/components/interactive/MeltText.astro";
 
 type Props = HTMLAttributes<"div"> & {
   /** Set to `false` to omit the component. */
   render?: boolean;
   /** Eyebrow text. Decodes from random characters on load. */
   eyebrow?: string;
-  /** Heading lines. Each line slides up in turn. */
+  /** Heading lines. Each line slides up in turn; its letters melt together under a resting pointer. */
   lines?: string[];
   /** Body text. */
   text?: string;
@@ -50,7 +51,7 @@ const {
     <Heading tag="h1" variant="display">
       {lines.map((line, index) => (
         <span class="hero-home_line" style={`--_index: ${index}`}>
-          <span class="hero-home_line-text">{line}</span>
+          <span class="hero-home_line-text"><MeltText>{line}</MeltText></span>
         </span>
       ))}
     </Heading>
@@ -109,6 +110,7 @@ const {
   @layer components {
     .hero-home_decode::after {
       content: "_";
+      color: var(--accent-ink);
       animation: hero-home-blink 1s steps(1) infinite;
     }
 
@@ -136,7 +138,7 @@ const {
 
     /* Frames the face like a detection box, with a leader up to its readout. */
     .hero-home_target {
-      --_line: color-mix(in srgb, currentcolor 55%, transparent);
+      --_line: var(--accent);
       position: absolute;
       left: 33%;
       top: 30%;

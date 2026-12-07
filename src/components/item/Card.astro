@@ -7,6 +7,7 @@ import Button from "@/components/Button.astro";
 import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
 import Img from "@/components/media/Img.astro";
 import Overlay from "@/components/media/Overlay.astro";
+import DotImage from "@/components/media/DotImage.astro";
 
 type ImageSource = ImageMetadata | string;
 
@@ -38,6 +39,7 @@ type Props = Base &
         image?: never;
         imageAlt?: never;
         grain?: never;
+        detect?: never;
       }
     | {
         variant: "cover";
@@ -45,8 +47,10 @@ type Props = Base &
         image?: ImageSource;
         /** Image alt text. Omit for decorative images. */
         imageAlt?: string;
-        /** Black-and-white dot grain over the image. */
+        /** Show the image as a grainy black-and-white photo with feathered edges. */
         grain?: boolean;
+        /** Labelled boxes drawn over a `grain` photo, as [x, y, w, h] fractions of the image. */
+        detect?: { label: string; box: [number, number, number, number] }[];
       }
     | {
         variant: "stacked";
@@ -56,8 +60,10 @@ type Props = Base &
         image?: ImageSource;
         /** Image alt text. Omit for decorative images. */
         imageAlt?: string;
-        /** Black-and-white dot grain over the image. */
+        /** Show the image as a grainy black-and-white photo with feathered edges. */
         grain?: boolean;
+        /** Labelled boxes drawn over a `grain` photo, as [x, y, w, h] fractions of the image. */
+        detect?: { label: string; box: [number, number, number, number] }[];
       }
   );
 
@@ -65,6 +71,7 @@ type AllProps = Base & {
   image?: ImageSource;
   imageAlt?: string;
   grain?: boolean;
+  detect?: { label: string; box: [number, number, number, number] }[];
 };
 
 const {
@@ -80,6 +87,7 @@ const {
   image,
   imageAlt,
   grain = false,
+  detect,
   class: className,
   ...rest
 } = Astro.props as AllProps;
@@ -126,8 +134,11 @@ if (import.meta.env.DEV && render) {
   >
     {hasImage && (
       <div class="card_visual">
-        <Img src={image!} alt={imageAlt} />
-        {grain && <Overlay variant="grain" />}
+        {grain ? (
+          <DotImage src={image} alt={imageAlt} variant="photo" soft width={900} detect={detect} />
+        ) : (
+          <Img src={image!} alt={imageAlt} />
+        )}
         {variant === "cover" && <Overlay variant="gradient" />}
       </div>
     )}
@@ -194,6 +205,10 @@ if (import.meta.env.DEV && render) {
         aspect-ratio: var(--_visual-ratio);
         /* Lets the ratio hold; otherwise a square image props the box open. */
         min-height: 0;
+        /* Grain photos keep their own shape, so nothing is cropped. */
+        &:has(> .dot-image_wrap.photo) {
+          aspect-ratio: auto;
+        }
       }
 
       .cover > & {
@@ -203,7 +218,7 @@ if (import.meta.env.DEV && render) {
         pointer-events: none;
       }
 
-      > :is(.image, .video) {
+      > :is(.image, .video, .dot-image_wrap) {
         width: 100%;
         height: 100%;
       }
@@ -212,7 +227,7 @@ if (import.meta.env.DEV && render) {
     /* Media fills its box, be that the whole card or the band across its top.
        The component layer puts this above the `height: auto` every image and
        video starts from. */
-    .card_visual > :is(.image, .video) {
+    .card_visual > :is(.image, .video, .dot-image_wrap) {
       width: 100%;
       height: 100%;
     }
