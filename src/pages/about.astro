@@ -14,6 +14,7 @@ import MeltText from "@/components/interactive/MeltText.astro";
 import Accordion from "@/components/interactive/Accordion.astro";
 import AccordionItem from "@/components/interactive/AccordionItem.astro";
 import avatar from "@/assets/images/avatar.jpg";
+import avatarSighisoara from "@/assets/images/avatar-sighisoara.jpg";
 import { expertise } from "@/data/expertise.ts";
 import ScrollIndex from "@/components/content/ScrollIndex.astro";
 
@@ -97,10 +98,10 @@ const experience = [
       </Paragraph>
       <DotImage
         slot="column2"
-        src={avatar}
+        src={[avatar, avatarSighisoara]}
         alt="Portrait of Iulian Albu"
         still
-        detect={[{ label: "face", box: [0.36, 0.3, 0.36, 0.48] }]}
+        detect={[{ label: "face", box: [0.34, 0.28, 0.36, 0.48] }]}
       />
     </ContentWrapper>
   </Section>

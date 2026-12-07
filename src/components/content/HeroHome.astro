@@ -17,8 +17,8 @@ type Props = HTMLAttributes<"div"> & {
   lines?: string[];
   /** Body text. A `note` slot adds a second line under it, for markup such as a link. */
   text?: string;
-  /** Image source, drawn as dots. Required. */
-  image?: ImageMetadata;
+  /** Image source, drawn as dots. Required. A list shows one at random on each load. */
+  image?: ImageMetadata | ImageMetadata[];
   /** Image alt text. Omit for decorative images. */
   imageAlt?: string;
   /** Readout lines beside the box that frames the face. */

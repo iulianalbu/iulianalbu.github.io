@@ -6,8 +6,8 @@ import { mergeStyle } from "@/utils/style.ts";
 type Base = HTMLAttributes<"div"> & {
   /** Set to `false` to omit the component. */
   render?: boolean;
-  /** Image source. Imports are optimized; `public/` files are served as-is. */
-  src?: ImageMetadata | string;
+  /** Image source. Imports are optimized; `public/` files are served as-is. A list shows one at random on each load; give them all the same aspect ratio. */
+  src?: ImageMetadata | string | (ImageMetadata | string)[];
   /** Alt text. Omit for decorative images. */
   alt?: string;
   /** Width in pixels of the source sampled for the canvas. About twice the displayed width.
@@ -57,12 +57,17 @@ const {
 } = Astro.props as AllProps;
 
 /* Large enough for the photo half to stay sharp; dots only need a fraction of it. */
-const sample =
-  src &&
-  (typeof src === "string"
-    ? src
-    : (await getImage({ src, width: Math.min(src.width, width) })).src);
-const ratio = src && typeof src !== "string" ? `${src.width} / ${src.height}` : undefined;
+const sources = [src ?? []].flat();
+/* Space-separated: optimized and `public/` URLs carry no spaces. */
+const sample = (
+  await Promise.all(
+    sources.map(async (source) =>
+      typeof source === "string" ? source : (await getImage({ src: source, width: Math.min(source.width, width) })).src,
+    ),
+  )
+).join(" ");
+const first = sources[0];
+const ratio = first && typeof first !== "string" ? `${first.width} / ${first.height}` : undefined;
 ---
 
 {render && sample && (
@@ -741,8 +746,11 @@ const ratio = src && typeof src !== "string" ? `${src.width} / ${src.height}` : 
   };
 
   const load = (wrap: HTMLElement, ready: (wrap: HTMLElement, img: HTMLImageElement) => void) => {
+    const sources = wrap.dataset.src!.split(" ");
+    // Pin the pick so later reads of data-src (the burn mask seed) agree with it.
+    wrap.dataset.src = sources[Math.floor(Math.random() * sources.length)];
     const img = new Image();
-    img.src = wrap.dataset.src!;
+    img.src = wrap.dataset.src;
     img.decode().then(() => ready(wrap, img));
   };
 

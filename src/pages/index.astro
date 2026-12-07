@@ -12,6 +12,7 @@ import Card from "@/components/item/Card.astro";
 import HeroHome from "@/components/content/HeroHome.astro";
 import Marquee from "@/components/interactive/Marquee.astro";
 import avatar from "@/assets/images/avatar.jpg";
+import avatarSighisoara from "@/assets/images/avatar-sighisoara.jpg";
 import { gallery } from "@/data/gallery.ts";
 import { expertise } from "@/data/expertise.ts";
 
@@ -33,7 +34,7 @@ const focus = expertise.flatMap((area) => area.keywords);
       eyebrow="Technical Lead & Software Architect"
       lines={["Scalable", "systems,", "secured", "by design"]}
       text="I'm Iulian, a Technical Lead with nearly a decade building enterprise platforms at scale."
-      image={avatar}
+      image={[avatar, avatarSighisoara]}
       imageAlt="Portrait of Iulian Albu"
       readout={["object (1)", "iulian.jpg", "role: tech lead", "status: online"]}
     >
