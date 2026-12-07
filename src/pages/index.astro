@@ -13,20 +13,14 @@ import HeroHome from "@/components/content/HeroHome.astro";
 import Marquee from "@/components/interactive/Marquee.astro";
 import avatar from "@/assets/images/avatar.jpg";
 import { gallery } from "@/data/gallery.ts";
+import { expertise } from "@/data/expertise.ts";
 
 const images = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/images/gallery/*.jpg",
   { eager: true },
 );
 const photos = gallery.slice(0, 3);
-const focus = [
-  "TypeScript",
-  "Software Architecture",
-  "Systems Design",
-  "OT Security",
-  "Distributed Teams",
-  "Web Performance",
-];
+const focus = expertise.flatMap((area) => area.keywords);
 ---
 
 <Layout
@@ -38,11 +32,14 @@ const focus = [
     <HeroHome
       eyebrow="Technical Lead & Software Architect"
       lines={["Scalable", "systems,", "secured", "by design"]}
-      text="I'm Iulian, a Technical Lead with nearly a decade building enterprise platforms at scale. Now securing OT infrastructure at SentryOT."
+      text="I'm Iulian, a Technical Lead with nearly a decade building enterprise platforms at scale."
       image={avatar}
       imageAlt="Portrait of Iulian Albu"
       readout={["object (1)", "iulian.jpg", "role: tech lead", "status: online"]}
     >
+      <Fragment slot="note">
+        Now securing OT infrastructure at <a href="https://sentryot.com" target="_blank" rel="noopener">SentryOT</a>.
+      </Fragment>
       <Button href="/about">About me</Button>
       <Button href="/gallery" emphasis="secondary">Gallery</Button>
     </HeroHome>

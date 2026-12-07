@@ -474,6 +474,11 @@ select:has(option[value=""]:checked) {
   outline-style: solid;
 }
 
+/* Phones flash tapped links and buttons in the browser's blue; use the brand lime instead. */
+* {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
 ::selection {
   background-color: var(--selection-background);
   color: var(--selection-text);

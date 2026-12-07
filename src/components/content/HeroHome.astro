@@ -15,7 +15,7 @@ type Props = HTMLAttributes<"div"> & {
   eyebrow?: string;
   /** Heading lines. Each line slides up in turn; its letters melt together under a resting pointer. */
   lines?: string[];
-  /** Body text. */
+  /** Body text. A `note` slot adds a second line under it, for markup such as a link. */
   text?: string;
   /** Image source, drawn as dots. Required. */
   image?: ImageMetadata;
@@ -39,7 +39,7 @@ const {
 ---
 
 {render && lines.length > 0 && image && (
-  <ContentWrapper variant="columns" class={className} {...rest}>
+  <ContentWrapper variant="columns" class:list={["hero-home_wrap", className]} {...rest}>
     {eyebrow && (
       <Eyebrow>
         <span class="sr-only">{eyebrow}</span>
@@ -51,7 +51,7 @@ const {
     <Heading tag="h1" variant="display">
       {lines.map((line, index) => (
         <span class="hero-home_line" style={`--_index: ${index}`}>
-          <span class="hero-home_line-text"><MeltText>{line}</MeltText></span>
+          <span class="hero-home_line-text"><MeltText random>{line}</MeltText></span>
         </span>
       ))}
     </Heading>
@@ -62,6 +62,11 @@ const {
         </span>
       </Paragraph>
     )}
+    <Paragraph variant="large" class="hero-home_note">
+      <span class="hero-home_fade" style={`--_index: ${lines.length + 1}`}>
+        <slot name="note" />
+      </span>
+    </Paragraph>
     <ButtonWrapper>
       <slot />
     </ButtonWrapper>
@@ -126,14 +131,41 @@ const {
       animation-delay: calc(0.25s + var(--_index) * 0.12s);
     }
 
+    .hero-home_note {
+      margin-top: var(--space-4);
+
+      & a {
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        @media (hover: hover) {
+          &:hover {
+            text-decoration-thickness: 0.12em;
+          }
+        }
+      }
+    }
+
     .hero-home_fade {
       animation: hero-home-fade 1s ease both;
       animation-delay: calc(0.4s + var(--_index) * 0.12s);
     }
 
+    /* Two columns from tablet up: the text column fits its own content and the
+       portrait takes the rest, so no dark gap opens beside the narrow title. */
+    .layout.columns.hero-home_wrap {
+      @media (width >= 48rem) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+      }
+    }
+
     .hero-home_visual {
       position: relative;
-      width: 100%;
+      /* Square portrait, capped so it fits beside the text on short laptop screens. */
+      width: min(100%, 72svh);
+      margin-inline: auto;
     }
 
     /* Frames the face like a detection box, with a leader up to its readout. */

@@ -14,6 +14,8 @@ import MeltText from "@/components/interactive/MeltText.astro";
 import Accordion from "@/components/interactive/Accordion.astro";
 import AccordionItem from "@/components/interactive/AccordionItem.astro";
 import avatar from "@/assets/images/avatar.jpg";
+import { expertise } from "@/data/expertise.ts";
+import ScrollIndex from "@/components/content/ScrollIndex.astro";
 
 const experience = [
   {
@@ -69,36 +71,7 @@ const experience = [
   },
 ];
 
-const skills = [
-  {
-    heading: "OT & Industrial Security",
-    text: "Architects real-time asset discovery, network monitoring and incident detection for industrial environments, where an outage or a breach stops physical operations.",
-  },
-  {
-    heading: "Software Architecture & Systems Design",
-    text: "Designs secure, scalable enterprise platforms: service boundaries, data flow and the trade-offs a team can live with for years.",
-  },
-  {
-    heading: "AI-Native Engineering",
-    text: "Builds with AI agents across the whole delivery cycle, from architecture spikes to code review, and leads teams in adopting them with the guardrails security-critical software demands.",
-  },
-  {
-    heading: "Technical Leadership",
-    text: "Has led distributed teams of up to 10 across frontend, backend and site reliability, mentoring engineers and setting the standards they ship by.",
-  },
-  {
-    heading: "Full-Stack TypeScript & .NET",
-    text: "TypeScript end to end: Angular today, React by preference, Node.js services on the backend, and for the last two years the .NET backend of the current product too. An early adopter of tools like Vite and Biome that make teams faster.",
-  },
-  {
-    heading: "Performance & Reliability",
-    text: "Measures and improves real-world performance with Web Vitals, and keeps releases dependable through solid CI/CD.",
-  },
-  {
-    heading: "Beyond the Web",
-    text: "Ships outside the browser too: a macOS app, Android apps in Kotlin and Python backend services, side projects that keep the range wide.",
-  },
-];
+
 ---
 
 <Layout
@@ -131,40 +104,48 @@ const skills = [
       />
     </ContentWrapper>
   </Section>
-  <!-- experience -->
+  <!-- expertise and experience, with a sticky index -->
   <Section>
-    <ContentWrapper>
-      <Eyebrow>Experience</Eyebrow>
-      <Heading>Where I've worked</Heading>
-    </ContentWrapper>
-    <Grid medium={2}>
-      {experience.map((role) => (
-        <Card
-          eyebrow={role.eyebrow}
-          heading={role.heading}
-          text={role.text}
-          buttonLabel={role.href && "Visit site"}
-          buttonHref={role.href}
-        />
-      ))}
-    </Grid>
-  </Section>
-  <!-- skills -->
-  <Section>
-    <ContentWrapper variant="columns">
-      <Eyebrow>Skills</Eyebrow>
-      <Heading maxWidth={17}>Expertise</Heading>
-      <Accordion slot="column2" openFirst={true}>
-        {skills.map((skill) => (
-          <AccordionItem heading={skill.heading}>
-            <Paragraph>{skill.text}</Paragraph>
-          </AccordionItem>
-        ))}
-      </Accordion>
+    <ContentWrapper variant="sticky-content">
+      <ScrollIndex
+        items={[
+          { id: "expertise", label: "Expertise", note: `${expertise.length} areas` },
+          { id: "experience", label: "Where I've worked", note: "2016 – now" },
+          { id: "contact", label: "Let's talk", note: "Open to new work" },
+        ]}
+      />
+      <div slot="column2">
+        <div id="expertise" class="scroll-index_section">
+          <Eyebrow>Skills</Eyebrow>
+          <Heading class="scroll-index_heading">Expertise</Heading>
+          <Accordion openFirst={true}>
+            {expertise.map((skill) => (
+              <AccordionItem heading={skill.heading}>
+                <Paragraph>{skill.text}</Paragraph>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+        <div id="experience" class="scroll-index_section">
+          <Eyebrow>Experience</Eyebrow>
+          <Heading class="scroll-index_heading">Where I've worked</Heading>
+          <Grid>
+            {experience.map((role) => (
+              <Card
+                eyebrow={role.eyebrow}
+                heading={role.heading}
+                text={role.text}
+                buttonLabel={role.href && "Visit site"}
+                buttonHref={role.href}
+              />
+            ))}
+          </Grid>
+        </div>
+      </div>
     </ContentWrapper>
   </Section>
   <!-- contact -->
-  <Section theme="brand">
+  <Section theme="brand" id="contact">
     <ContentWrapper centered={true}>
       <Eyebrow>Contact</Eyebrow>
       <Heading maxWidth={17}><MeltText auto>Let's talk</MeltText></Heading>
