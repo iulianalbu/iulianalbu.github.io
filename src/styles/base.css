@@ -4,14 +4,14 @@
   --light-100: #ffffff;
   --light-200: #ebebeb;
   --light-300: #d9d9d9;
-  --dark-700: #453e42;
-  --dark-800: #2f2b2d;
-  --dark-900: #1f1d1e;
-  --brand-500: #c6fb50;
-  --brand-text: var(--dark-900);
+  --dark-700: #333333;
+  --dark-800: #1c1c1c;
+  --dark-900: #0d0d0d;
+  --brand-500: var(--dark-900);
+  --brand-text: var(--light-100);
 
   /* Typography primitives */
-  --primary-family: var(--font-inter, system-ui, sans-serif);
+  --primary-family: var(--font-defonte, var(--font-inter, system-ui, sans-serif));
   --primary-regular: 400;
   --primary-medium: 500;
   --primary-bold: 700;
@@ -233,6 +233,7 @@
 :root,
 .theme-light,
 .theme-dark .theme-invert,
+.theme-dark .theme-brand,
 .theme-brand .theme-invert {
   color-scheme: light;
 
@@ -243,15 +244,15 @@
   --text: var(--dark-900);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: color-mix(in srgb, var(--brand-500), black 20%);
+  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
 
   --selection-background: var(--text);
   --selection-text: var(--background);
 
-  --button-background: var(--brand-500);
+  --button-background: var(--text);
   --button-border: var(--button-background);
-  --button-text: var(--brand-text);
-  --button-background-hover: var(--text);
+  --button-text: var(--background);
+  --button-background-hover: color-mix(in lab, var(--text) 75%, var(--background));
   --button-border-hover: var(--button-background-hover);
   --button-text-hover: var(--background);
 
@@ -265,7 +266,7 @@
   --link-text: var(--text);
   --link-border: var(--border);
   --link-text-hover: var(--text);
-  --link-border-hover: var(--brand-500);
+  --link-border-hover: var(--text);
 }
 
 .theme-dark,
@@ -279,15 +280,15 @@
   --text: var(--light-100);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: var(--brand-500);
+  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
 
   --selection-background: var(--text);
   --selection-text: var(--background);
 
-  --button-background: var(--brand-500);
+  --button-background: var(--text);
   --button-border: var(--button-background);
-  --button-text: var(--brand-text);
-  --button-background-hover: var(--text);
+  --button-text: var(--background);
+  --button-background-hover: color-mix(in lab, var(--text) 75%, var(--background));
   --button-border-hover: var(--button-background-hover);
   --button-text-hover: var(--background);
 
@@ -314,7 +315,7 @@
   --text: var(--brand-text);
   --text-2: color-mix(in lab, currentcolor 60%, transparent);
   --border: color-mix(in lab, var(--text) 20%, transparent);
-  --heading-accent: color-mix(in srgb, var(--text), white 20%);
+  --heading-accent: color-mix(in lab, var(--text) 60%, var(--background));
 
   --selection-background: var(--text);
   --selection-text: var(--background);
@@ -322,16 +323,16 @@
   --button-background: var(--brand-text);
   --button-border: var(--button-background);
   --button-text: var(--background);
-  --button-background-hover: var(--light-100);
+  --button-background-hover: color-mix(in lab, var(--button-background) 75%, var(--background));
   --button-border-hover: var(--button-background-hover);
-  --button-text-hover: var(--dark-900);
+  --button-text-hover: var(--background);
 
   --button-2-background: transparent;
   --button-2-border: var(--border);
   --button-2-text: var(--text);
-  --button-2-background-hover: var(--light-100);
+  --button-2-background-hover: var(--text);
   --button-2-border-hover: var(--button-2-background-hover);
-  --button-2-text-hover: var(--dark-900);
+  --button-2-text-hover: var(--background);
 
   --link-text: var(--text);
   --link-border: var(--border);

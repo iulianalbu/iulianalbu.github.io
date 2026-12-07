@@ -1,7 +1,6 @@
 ---
-import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
-import logo from "@/assets/logo/logo.svg";
+import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
 import { SITE_NAME } from "@/consts.ts";
 
 interface Props {
@@ -17,26 +16,28 @@ const { render = true, navOverlap = false } = Astro.props;
 {render && (
   <header class:list={["nav_wrap", navOverlap && "nav-overlap"]}>
     <div class="nav_inner">
-      <a class="nav_logo" href="/" aria-label={SITE_NAME}>
-        <Icon src={logo} variant="full-width" />
-      </a>
-      <button
-        class="nav_toggle"
-        type="button"
-        aria-label="Menu"
-        aria-expanded="false"
-        aria-controls="nav-menu"
-      >
-        <span class="nav_toggle_icon" />
-      </button>
+      <a class="nav_logo" href="/">{SITE_NAME}</a>
       <nav class="nav_menu" id="nav-menu" aria-label="Main">
         <div class="nav_menu_inner">
           <ul class="nav_links">
             <NavLink href="/">Home</NavLink>
-            <NavLink href="/example-components">Example Components</NavLink>
+            <NavLink href="/about">About</NavLink>
+            <NavLink href="/gallery">Gallery</NavLink>
           </ul>
         </div>
       </nav>
+      <div class="nav_actions">
+        <ThemeToggle />
+        <button
+          class="nav_toggle"
+          type="button"
+          aria-label="Menu"
+          aria-expanded="false"
+          aria-controls="nav-menu"
+        >
+          <span class="nav_toggle_icon" />
+        </button>
+      </div>
     </div>
   </header>
 )}
@@ -124,6 +125,11 @@ const { render = true, navOverlap = false } = Astro.props;
       gap: 0 var(--space-6);
     }
 
+    .nav_actions {
+      display: flex;
+      align-items: center;
+    }
+
     /* Bar height */
     .nav_logo,
     .nav_toggle {
@@ -133,7 +139,8 @@ const { render = true, navOverlap = false } = Astro.props;
     .nav_logo {
       display: flex;
       align-items: center;
-      width: 6.5rem;
+      font-weight: var(--primary-medium);
+      text-decoration: none;
       transition: opacity var(--hover-duration) var(--hover-ease);
       @media (hover: hover) {
         &:hover {
@@ -261,6 +268,7 @@ const { render = true, navOverlap = false } = Astro.props;
 
       .nav_menu {
         position: static;
+        margin-inline-start: auto;
         display: block;
         visibility: visible;
         background-color: transparent;

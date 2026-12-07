@@ -37,6 +37,7 @@ type Props = Base &
         variant?: "default";
         image?: never;
         imageAlt?: never;
+        grain?: never;
       }
     | {
         variant: "cover";
@@ -44,6 +45,8 @@ type Props = Base &
         image?: ImageSource;
         /** Image alt text. Omit for decorative images. */
         imageAlt?: string;
+        /** Black-and-white dot grain over the image. */
+        grain?: boolean;
       }
     | {
         variant: "stacked";
@@ -53,12 +56,15 @@ type Props = Base &
         image?: ImageSource;
         /** Image alt text. Omit for decorative images. */
         imageAlt?: string;
+        /** Black-and-white dot grain over the image. */
+        grain?: boolean;
       }
   );
 
 type AllProps = Base & {
   image?: ImageSource;
   imageAlt?: string;
+  grain?: boolean;
 };
 
 const {
@@ -73,6 +79,7 @@ const {
   theme = "inherit",
   image,
   imageAlt,
+  grain = false,
   class: className,
   ...rest
 } = Astro.props as AllProps;
@@ -120,6 +127,7 @@ if (import.meta.env.DEV && render) {
     {hasImage && (
       <div class="card_visual">
         <Img src={image!} alt={imageAlt} />
+        {grain && <Overlay variant="grain" />}
         {variant === "cover" && <Overlay variant="gradient" />}
       </div>
     )}

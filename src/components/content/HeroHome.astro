@@ -1,0 +1,199 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import DotImage from "@/components/media/DotImage.astro";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Eyebrow text. Decodes from random characters on load. */
+  eyebrow?: string;
+  /** Heading lines. Each line slides up in turn. */
+  lines?: string[];
+  /** Body text. */
+  text?: string;
+  /** Image source, drawn as dots. Required. */
+  image?: ImageMetadata;
+  /** Image alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Readout lines beside the box that frames the face. */
+  readout?: string[];
+};
+
+const {
+  render = true,
+  eyebrow,
+  lines = [],
+  text,
+  image,
+  imageAlt,
+  readout = [],
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && lines.length > 0 && image && (
+  <ContentWrapper variant="columns" class={className} {...rest}>
+    {eyebrow && (
+      <Eyebrow>
+        <span class="sr-only">{eyebrow}</span>
+        <span class="hero-home_decode" data-text={eyebrow} aria-hidden="true">
+          {eyebrow}
+        </span>
+      </Eyebrow>
+    )}
+    <Heading tag="h1" variant="display">
+      {lines.map((line, index) => (
+        <span class="hero-home_line" style={`--_index: ${index}`}>
+          <span class="hero-home_line-text">{line}</span>
+        </span>
+      ))}
+    </Heading>
+    {text && (
+      <Paragraph variant="large" maxWidth={36}>
+        <span class="hero-home_fade" style={`--_index: ${lines.length}`}>
+          {text}
+        </span>
+      </Paragraph>
+    )}
+    <ButtonWrapper>
+      <slot />
+    </ButtonWrapper>
+    {/* Not wrapped in a condition: a slotted element inside an expression is dropped by Stacki's preview. */}
+    <div slot="column2" class="hero-home_visual">
+      <DotImage src={image} alt={imageAlt} />
+      {readout.length > 0 && (
+        <div class="hero-home_target" aria-hidden="true">
+          <p class="hero-home_readout">
+            {readout.map((line) => (
+              <span>{line}</span>
+            ))}
+          </p>
+        </div>
+      )}
+    </div>
+  </ContentWrapper>
+)}
+
+<script>
+  const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ/_-";
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll<HTMLElement>(".hero-home_decode").forEach((el) => {
+      const text = el.dataset.text ?? "";
+      const duration = 1400;
+      const startTime = performance.now();
+      const step = (time: number) => {
+        const progress = Math.min(1, (time - startTime) / duration);
+        const settled = Math.floor(progress * text.length);
+        el.textContent = [...text]
+          .map((char, i) =>
+            i < settled || char === " "
+              ? char
+              : glyphs[Math.floor(Math.random() * glyphs.length)],
+          )
+          .join("");
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .hero-home_decode::after {
+      content: "_";
+      animation: hero-home-blink 1s steps(1) infinite;
+    }
+
+    .hero-home_line {
+      display: block;
+      /* Clips the rising text below the line, leaving room for descenders. */
+      clip-path: inset(-0.5em -0.5em -0.25em -0.5em);
+    }
+
+    .hero-home_line-text {
+      display: block;
+      animation: hero-home-rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+      animation-delay: calc(0.25s + var(--_index) * 0.12s);
+    }
+
+    .hero-home_fade {
+      animation: hero-home-fade 1s ease both;
+      animation-delay: calc(0.4s + var(--_index) * 0.12s);
+    }
+
+    .hero-home_visual {
+      position: relative;
+      width: 100%;
+    }
+
+    /* Frames the face like a detection box, with a leader up to its readout. */
+    .hero-home_target {
+      --_line: color-mix(in srgb, currentcolor 55%, transparent);
+      position: absolute;
+      left: 33%;
+      top: 30%;
+      width: 36%;
+      height: 42%;
+      border: var(--border-width) solid var(--_line);
+      pointer-events: none;
+      animation: hero-home-frame 0.8s cubic-bezier(0.2, 0.7, 0.1, 1) 2.6s both;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: calc(var(--border-width) * -1);
+        bottom: 100%;
+        height: 2.5rem;
+        border-left: var(--border-width) solid var(--_line);
+      }
+    }
+
+    .hero-home_readout {
+      position: absolute;
+      left: 0.75rem;
+      bottom: calc(100% + 1rem);
+      display: flex;
+      flex-direction: column;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      color: color-mix(in srgb, currentcolor 70%, transparent);
+      white-space: nowrap;
+      animation: hero-home-fade 0.6s ease 3s both;
+    }
+
+    @keyframes hero-home-frame {
+      from {
+        opacity: 0;
+        clip-path: inset(50%);
+      }
+    }
+
+    @keyframes hero-home-rise {
+      from {
+        transform: translateY(140%);
+      }
+    }
+
+    @keyframes hero-home-fade {
+      from {
+        opacity: 0;
+        filter: blur(0.5rem);
+      }
+    }
+
+    @keyframes hero-home-blink {
+      50% {
+        opacity: 0;
+      }
+    }
+  }
+</style>

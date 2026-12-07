@@ -1,0 +1,48 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+import Grid from "@/components/wrapper/Grid.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Card from "@/components/item/Card.astro";
+import { gallery } from "@/data/gallery.ts";
+
+const images = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/assets/images/gallery/*.jpg",
+  { eager: true },
+);
+---
+
+<Layout
+  title="Gallery"
+  description="A collection of moments and perspectives captured through my lens."
+  schemaType="CollectionPage"
+>
+  <!-- intro -->
+  <Section paddingTop="large" paddingBottom="small">
+    <ContentWrapper>
+      <Eyebrow>Photography</Eyebrow>
+      <Heading tag="h1" variant="h2">Gallery</Heading>
+      <Paragraph maxWidth={36}>
+        A collection of moments and perspectives captured through my lens.
+      </Paragraph>
+    </ContentWrapper>
+  </Section>
+  <!-- photos -->
+  <Section paddingTop="none">
+    <Grid small={2} large={3}>
+      {gallery.map((photo) => (
+        <Card
+          eyebrow={photo.date}
+          heading={photo.location}
+          variant="stacked"
+          image={images[`/src/assets/images/gallery/${photo.file}`].default}
+          imageAlt={photo.location}
+          grain
+        />
+      ))}
+    </Grid>
+  </Section>
+</Layout>

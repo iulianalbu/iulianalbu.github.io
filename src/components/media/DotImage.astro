@@ -1,0 +1,411 @@
+---
+import { getImage } from "astro:assets";
+import type { HTMLAttributes } from "astro/types";
+import { mergeStyle } from "@/utils/style.ts";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Image source. Imports are optimized; `public/` files are served as-is. */
+  src?: ImageMetadata | string;
+  /** Alt text. Omit for decorative images. */
+  alt?: string;
+}
+
+const { render = true, src, alt, class: className, style, ...rest } = Astro.props;
+
+/* Large enough for the photo half to stay sharp; dots only need a fraction of it. */
+const sample =
+  src &&
+  (typeof src === "string"
+    ? src
+    : (await getImage({ src, width: Math.min(src.width, 1200) })).src);
+const ratio = src && typeof src !== "string" ? `${src.width} / ${src.height}` : undefined;
+---
+
+{render && sample && (
+  <div
+    class:list={["dot-image_wrap", className]}
+    style={mergeStyle(ratio && `--_ratio: ${ratio}`, style)}
+    data-src={sample}
+    {...rest}
+  >
+    <canvas
+      class="dot-image_canvas"
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={alt ? undefined : "true"}
+    />
+  </div>
+)}
+
+<script>
+  const rootSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const glyphSet = ".:-=+*#%";
+
+  // Integer hash: stable per cell, so redraws don't shimmer.
+  const hash = (x: number, y: number) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+
+  // 1 in the middle, 0 past an uneven outline, so every layer melts into the background.
+  const edgeFade = (dx: number, dy: number) => {
+    const angle = Math.atan2(dy, dx);
+    const edge =
+      1.12 +
+      0.24 * Math.sin(2 * angle + 0.6) +
+      0.16 * Math.sin(5 * angle + 2.1) +
+      0.09 * Math.sin(11 * angle + 1) +
+      0.05 * Math.sin(17 * angle) +
+      0.12 * Math.sin(dx * 7 + dy * 3) * Math.cos(dy * 6 - dx * 2);
+    // Relative to the edge so the face stays whole; the second term keeps
+    // a bulge from being cut flat by the canvas edge.
+    return (
+      Math.min(1, Math.max(0, (1 - Math.hypot(dx, dy) / edge) / 0.5)) *
+      Math.min(1, Math.max(0, (1 - Math.max(Math.abs(dx), Math.abs(dy))) / 0.3))
+    );
+  };
+
+  const drawCover = (
+    target: CanvasRenderingContext2D,
+    img: HTMLImageElement,
+    w: number,
+    h: number,
+  ) => {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const sw = w / scale;
+    const sh = h / scale;
+    target.drawImage(
+      img,
+      (img.naturalWidth - sw) / 2,
+      (img.naturalHeight - sh) / 2,
+      sw,
+      sh,
+      0,
+      0,
+      w,
+      h,
+    );
+  };
+
+  const setup = (wrap: HTMLElement, img: HTMLImageElement) => {
+    const canvas = wrap.querySelector<HTMLCanvasElement>(".dot-image_canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const motion = !reduceMotion.matches;
+    const born = performance.now();
+    // Per dot: home x, home y, size, offset x, offset y, alpha.
+    let dots = new Float32Array(0);
+    let count = 0;
+    // Per glyph: x, y, glyph index, alpha.
+    let glyphs = new Float32Array(0);
+    let glyphCount = 0;
+    let glyphSize = 0;
+    let atlas = document.createElement("canvas");
+    let photo = document.createElement("canvas");
+    let line: CanvasGradient | string = "";
+    let color = "";
+    let dpr = 1;
+    let width = 0;
+    let height = 0;
+    let cell = 0;
+    // Photo shows left of the divider, dots to the right.
+    // Resting spot picked per page load, kept away from the edges so both halves show.
+    const rest = 0.2 + Math.random() * 0.6;
+    let divider = motion ? 0 : rest;
+    let pointer: { x: number; y: number } | null = null;
+    // Last cursor position across the section, 0 at its left edge and 1 at its right.
+    // Kept after the cursor moves away, so the divider holds where it was left.
+    let sweep: number | null = null;
+    let frame = 0;
+    let visible = false;
+    let intro = motion;
+
+    const build = () => {
+      const styles = getComputedStyle(wrap);
+      dpr = window.devicePixelRatio || 1;
+      ({ width, height } = wrap.getBoundingClientRect());
+      if (!width || !height) return;
+      color = styles.color;
+      cell = parseFloat(styles.getPropertyValue("--_cell")) * rootSize();
+      const cols = Math.ceil(width / cell);
+      const rows = Math.ceil(height / cell);
+
+      // One pixel per cell for the dots.
+      const sampler = document.createElement("canvas").getContext("2d", {
+        willReadFrequently: true,
+      })!;
+      sampler.canvas.width = cols;
+      sampler.canvas.height = rows;
+      drawCover(sampler, img, cols, rows);
+      const data = sampler.getImageData(0, 0, cols, rows).data;
+      const lum = new Float32Array(cols * rows);
+      let min = 1;
+      let max = 0;
+      for (let i = 0; i < lum.length; i++) {
+        const l =
+          (0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2]) / 255;
+        lum[i] = l;
+        min = Math.min(min, l);
+        max = Math.max(max, l);
+      }
+      const level = (l: number) => Math.pow((l - min) / (max - min || 1), 1.3);
+
+      const tone = new Float32Array(cols * rows);
+      const alpha = new Float32Array(cols * rows);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const k = y * cols + x;
+          alpha[k] = edgeFade((x / cols - 0.5) * 2, (y / rows - 0.5) * 2);
+          tone[k] = level(lum[k]) * alpha[k] * 0.85;
+        }
+      }
+
+      // Floyd–Steinberg: spreads each cell's error so edges and features stay readable.
+      const levels = Float32Array.from(tone);
+      dots = new Float32Array(cols * rows * 6);
+      count = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const k = y * cols + x;
+          const v = tone[k];
+          const on = v > 0.5;
+          const err = v - (on ? 1 : 0);
+          if (x + 1 < cols) tone[k + 1] += (err * 7) / 16;
+          if (y + 1 < rows) {
+            if (x > 0) tone[k + cols - 1] += (err * 3) / 16;
+            tone[k + cols] += (err * 5) / 16;
+            if (x + 1 < cols) tone[k + cols + 1] += err / 16;
+          }
+          if (!on) continue;
+          const size = cell * 0.7;
+          const i = count++ * 6;
+          dots[i] = x * cell + (cell - size) / 2;
+          dots[i + 1] = y * cell + (cell - size) / 2;
+          dots[i + 2] = size;
+          dots[i + 5] = alpha[k];
+        }
+      }
+
+      if (intro) {
+        const reach = Math.max(width, height) * 0.7;
+        for (let i = 0; i < count * 6; i += 6) {
+          const angle = Math.random() * Math.PI * 2;
+          const distance = (0.3 + Math.random() * 0.7) * reach;
+          dots[i + 3] = Math.cos(angle) * distance;
+          dots[i + 4] = Math.sin(angle) * distance;
+        }
+        intro = false;
+      }
+
+      // ASCII characters scattered through the fading halo.
+      glyphSize = cell * 3.5;
+      const step = Math.round(glyphSize / cell);
+      glyphs = new Float32Array(Math.ceil(cols / step) * Math.ceil(rows / step) * 4);
+      glyphCount = 0;
+      for (let y = 0; y < rows; y += step) {
+        for (let x = 0; x < cols; x += step) {
+          const k = y * cols + x;
+          const a = alpha[k];
+          const v = levels[k] / 0.85 / (a || 1);
+          if (a < 0.03 || a > 0.6 || hash(x, y) > 0.3 * (0.4 + v)) continue;
+          const i = glyphCount++ * 4;
+          glyphs[i] = x * cell;
+          glyphs[i + 1] = y * cell;
+          glyphs[i + 2] = Math.min(glyphSet.length - 1, Math.floor(v * glyphSet.length));
+          glyphs[i + 3] = 0.3 + a;
+        }
+      }
+      atlas = document.createElement("canvas");
+      atlas.width = Math.ceil(glyphSize * glyphSet.length * dpr);
+      atlas.height = Math.ceil(glyphSize * dpr);
+      const actx = atlas.getContext("2d")!;
+      actx.scale(dpr, dpr);
+      actx.fillStyle = color;
+      actx.font = `${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      actx.textAlign = "center";
+      actx.textBaseline = "middle";
+      [...glyphSet].forEach((char, i) =>
+        actx.fillText(char, (i + 0.5) * glyphSize, glyphSize / 2),
+      );
+
+      // Grainy black-and-white photo, faded to the same outline as the dots.
+      photo = document.createElement("canvas");
+      photo.width = Math.round(width * dpr);
+      photo.height = Math.round(height * dpr);
+      const pctx = photo.getContext("2d", { willReadFrequently: true })!;
+      drawCover(pctx, img, photo.width, photo.height);
+      // Dark ink (light theme) draws a negative, so the photo's dark backdrop fades into the page like the dots do.
+      const negative = parseInt(color.match(/\d+/)?.[0] ?? "255") < 128;
+      const pixels = pctx.getImageData(0, 0, photo.width, photo.height);
+      const px = pixels.data;
+      for (let y = 0; y < photo.height; y++) {
+        const dy = (y / photo.height - 0.5) * 2;
+        for (let x = 0; x < photo.width; x++) {
+          const i = (y * photo.width + x) * 4;
+          const l = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+          const g = Math.min(1, Math.max(0, level(l) + (Math.random() - 0.5) * 0.18)) * 255;
+          px[i] = px[i + 1] = px[i + 2] = negative ? 255 - g : g;
+          px[i + 3] = edgeFade((x / photo.width - 0.5) * 2, dy) * 255;
+        }
+      }
+      pctx.putImageData(pixels, 0, 0);
+
+      line = ctx.createLinearGradient(0, 0, 0, height);
+      line.addColorStop(0, "transparent");
+      line.addColorStop(0.15, color);
+      line.addColorStop(0.85, color);
+      line.addColorStop(1, "transparent");
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paint(performance.now());
+      if (motion) start();
+    };
+
+    const paint = (time: number) => {
+      const split = divider * width;
+      ctx.clearRect(0, 0, width, height);
+
+      if (split > 0) {
+        ctx.globalAlpha = 1;
+        ctx.drawImage(photo, 0, 0, split * dpr, photo.height, 0, 0, split, height);
+      }
+
+      ctx.fillStyle = color;
+      for (let i = 0; i < count * 6; i += 6) {
+        const x = dots[i] + dots[i + 3];
+        if (x < split) continue;
+        ctx.globalAlpha = dots[i + 5];
+        ctx.fillRect(x, dots[i + 1] + dots[i + 4], dots[i + 2], dots[i + 2]);
+      }
+
+      // A few characters flicker to a neighbour, like a readout updating.
+      const tickCount = Math.floor(time / 140);
+      for (let i = 0; i < glyphCount * 4; i += 4) {
+        const flicker = motion && hash(i, tickCount) < 0.04 ? 1 : 0;
+        const index = (glyphs[i + 2] + flicker) % glyphSet.length;
+        ctx.globalAlpha = Math.min(1, glyphs[i + 3]);
+        ctx.drawImage(
+          atlas,
+          index * glyphSize * dpr,
+          0,
+          glyphSize * dpr,
+          glyphSize * dpr,
+          glyphs[i],
+          glyphs[i + 1],
+          glyphSize,
+          glyphSize,
+        );
+      }
+
+      if (split > 0 && split < width) {
+        const size = rootSize();
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = line;
+        ctx.fillRect(split, 0, Math.max(1, size / 16), height);
+        ctx.fillStyle = color;
+        ctx.font = `${size * 0.6875}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillText(`SCAN ${String(Math.round(divider * 100)).padStart(3, "0")}`, split + size * 0.5, height * 0.86);
+      }
+    };
+
+    const tick = (time: number) => {
+      const radius = 6 * rootSize();
+      const push = 2.5 * rootSize();
+      const age = time - born;
+      // Slow, uneven easing while assembling; snappy once settled.
+      const settling = age < 2500;
+      for (let i = 0; i < count * 6; i += 6) {
+        let tx = 0;
+        let ty = 0;
+        if (pointer) {
+          const dx = dots[i] - pointer.x;
+          const dy = dots[i + 1] - pointer.y;
+          const d = Math.hypot(dx, dy);
+          if (d < radius && d > 0) {
+            const force = (1 - d / radius) ** 2 * push;
+            tx = (dx / d) * force;
+            ty = (dy / d) * force;
+          }
+        }
+        const ease = settling
+          ? 0.02 + ((Math.imul(i, 2654435761) >>> 0) / 4294967296) * 0.05
+          : 0.15;
+        dots[i + 3] += (tx - dots[i + 3]) * ease;
+        dots[i + 4] += (ty - dots[i + 4]) * ease;
+      }
+
+      // The divider rests at a random spot until the cursor first moves, then holds its last spot.
+      const target = sweep ?? (settling ? 0 : rest);
+      divider += (target - divider) * 0.06;
+
+      paint(time);
+      frame = visible ? requestAnimationFrame(tick) : 0;
+    };
+
+    const start = () => {
+      if (!frame && visible) frame = requestAnimationFrame(tick);
+    };
+
+    new ResizeObserver(build).observe(wrap);
+    // Theme switches swap the ink colour cached in build().
+    new MutationObserver(build).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    if (!motion) return;
+    // Only animate while on screen.
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      start();
+    }).observe(wrap);
+    const zone = wrap.closest("section") ?? wrap;
+    document.addEventListener("pointermove", (event) => {
+      const area = zone.getBoundingClientRect();
+      sweep = Math.min(1, Math.max(0, (event.clientX - area.left) / area.width));
+      const rect = wrap.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      // Dots only scatter when the cursor is over the image itself.
+      pointer = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height ? { x, y } : null;
+    });
+    // Leaving the window through a side pins the divider fully to that side,
+    // since a quick exit can skip the last few move events.
+    document.addEventListener("pointerout", (event) => {
+      if (event.relatedTarget) return;
+      pointer = null;
+      const edge = window.innerWidth * 0.1;
+      if (event.clientX <= edge) sweep = 0;
+      else if (event.clientX >= window.innerWidth - edge) sweep = 1;
+    });
+  };
+
+  document.querySelectorAll<HTMLElement>(".dot-image_wrap").forEach((wrap) => {
+    const img = new Image();
+    img.src = wrap.dataset.src!;
+    img.decode().then(() => setup(wrap, img));
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .dot-image_wrap {
+      --_cell: 0.1875rem;
+      position: relative;
+      width: 100%;
+      aspect-ratio: var(--_ratio, 1);
+    }
+
+    .dot-image_canvas {
+      opacity: 0.55;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+</style>

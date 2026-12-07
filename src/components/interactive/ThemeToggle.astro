@@ -1,0 +1,87 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"button"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+};
+
+const { render = true, class: className, ...rest } = Astro.props;
+---
+
+{render && (
+  <button
+    class:list={["theme-toggle_wrap", className]}
+    type="button"
+    aria-label="Dark mode"
+    aria-pressed="false"
+    {...rest}
+  >
+    <span class="theme-toggle_icon" />
+  </button>
+)}
+
+{/* No-JS fallback */}
+<noscript>
+  <style>
+    .theme-toggle_wrap {
+      display: none;
+    }
+  </style>
+</noscript>
+
+<script>
+  const root = document.documentElement;
+
+  document
+    .querySelectorAll<HTMLButtonElement>(".theme-toggle_wrap")
+    .forEach((button) => {
+      const sync = () =>
+        button.setAttribute(
+          "aria-pressed",
+          String(root.classList.contains("theme-dark")),
+        );
+      sync();
+      new MutationObserver(sync).observe(root, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+
+      button.addEventListener("click", () => {
+        const theme = root.classList.contains("theme-dark") ? "light" : "dark";
+        root.classList.remove("theme-light", "theme-dark");
+        root.classList.add(`theme-${theme}`);
+        try {
+          localStorage.setItem("theme", theme);
+        } catch {}
+      });
+    });
+</script>
+
+<style is:global>
+  @layer components {
+    .theme-toggle_wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      color: inherit;
+      border-radius: var(--radius-small);
+      transition: opacity var(--hover-duration) var(--hover-ease);
+      @media (hover: hover) {
+        &:hover {
+          opacity: 0.6;
+        }
+      }
+    }
+
+    .theme-toggle_icon {
+      width: 1.125rem;
+      aspect-ratio: 1;
+      border: var(--border-width) solid currentcolor;
+      border-radius: var(--radius-round);
+      background: linear-gradient(90deg, currentcolor 50%, transparent 50%);
+    }
+  }
+</style>

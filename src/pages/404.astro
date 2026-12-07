@@ -1,26 +1,25 @@
 ---
 import Layout from "@/layouts/BaseLayout.astro";
 import Section from "@/components/wrapper/Section.astro";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
 import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
-import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
 import Button from "@/components/Button.astro";
-import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
 ---
 
 <Layout
-  title="Page not found"
-  description="The page you're looking for doesn't exist or may have been moved. Head back to the homepage to find what you need, or use the menu to browse the site."
-  navOverlap={true}
+  title="Not found"
+  description="This route does not exist. It may have moved or never shipped."
 >
-  <Section paddingTop="navoverlap" paddingBottom="navoverlap" class="flex-grow">
-    <ContentWrapper centered={true}>
-      <Heading variant="h3" tag="h1" maxWidth={17}>
-        This page doesn't exist
-      </Heading>
-      <Paragraph variant="large" maxWidth={36}>
-        The page you're looking for may have moved, or the link that brought you
-        here might be out of date.
+  <!-- not found -->
+  <Section paddingTop="large" class="flex-grow">
+    <ContentWrapper>
+      <Eyebrow>Error</Eyebrow>
+      <Heading tag="h1" variant="h2">404 / Not found</Heading>
+      <Paragraph maxWidth={40}>
+        No route matches this path. It moved, or it never shipped.
       </Paragraph>
       <ButtonWrapper>
         <Button href="/">Back to home</Button>
