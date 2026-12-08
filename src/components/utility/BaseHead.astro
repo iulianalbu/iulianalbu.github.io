@@ -55,7 +55,7 @@ const jsonLd = schemaItems.map((item) =>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <Font cssVariable="--font-defonte" preload />
 <Font cssVariable="--font-defonte-normale" />
-<Font cssVariable="--font-inter" />
+<Font cssVariable="--font-geist-mono" preload />
 <title>{pageTitle}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
@@ -75,6 +75,8 @@ const jsonLd = schemaItems.map((item) =>
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0d0d0d" />
 {jsonLd.map((json) => (
   <script type="application/ld+json" set:html={json} />
 ))}

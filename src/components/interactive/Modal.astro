@@ -139,6 +139,8 @@ if (import.meta.env.DEV && render && content && !id) {
       border: 0;
       color: var(--text);
       overflow: clip;
+      /* The padding around the panel is the backdrop, and a click there closes. */
+      cursor: pointer;
       transition:
         display var(--_leaving) allow-discrete,
         overlay var(--_leaving) allow-discrete;
@@ -202,6 +204,7 @@ if (import.meta.env.DEV && render && content && !id) {
       background-color: var(--background);
       border-radius: var(--radius-main);
       overflow: hidden;
+      cursor: auto;
       opacity: 0;
       translate: var(--_from);
       transition:

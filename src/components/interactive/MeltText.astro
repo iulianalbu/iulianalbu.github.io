@@ -141,16 +141,9 @@ const filter = uid("melt-text");
     };
 
     wrap.addEventListener("pointerenter", measure);
-    wrap.addEventListener("pointermove", (event) => {
-      const rect = wrap.getBoundingClientRect();
-      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-      wake();
-    });
-    wrap.addEventListener("pointerleave", () => (pointer = null));
-    // Touch has no hover: a tap melts the spot it lands on for a moment instead.
+    // Touch has no hover: a tap or a slide melts the spots it crosses for a moment instead.
     let release = 0;
-    wrap.addEventListener("pointerdown", (event) => {
-      if (event.pointerType === "mouse") return;
+    const touchMelt = (event: PointerEvent) => {
       measure();
       const rect = wrap.getBoundingClientRect();
       ghost = { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -161,6 +154,16 @@ const filter = uid("melt-text");
         ghost = null;
         boost = 1;
       }, 2500);
+    };
+    wrap.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return touchMelt(event);
+      const rect = wrap.getBoundingClientRect();
+      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      wake();
+    });
+    wrap.addEventListener("pointerleave", () => (pointer = null));
+    wrap.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse") touchMelt(event);
     });
 
     if (wrap.dataset.random) {
@@ -260,6 +263,12 @@ const filter = uid("melt-text");
     .melt-text_wrap {
       position: relative;
       cursor: default;
+      /* Sideways slides reach the script instead of being taken as a pan; vertical scroll still works. */
+      touch-action: pan-y;
+      /* Inside a control, keep the control's cursor. */
+      :is(a[href], button, summary, label, [role="button"]) & {
+        cursor: inherit;
+      }
     }
 
     .melt-text_filter {

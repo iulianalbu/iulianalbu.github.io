@@ -54,15 +54,16 @@ export default defineConfig({
       },
     },
     {
-      name: "Inter",
-      cssVariable: "--font-inter",
+      // Geist Mono: sharp, technical text face beside the blurred DeFonte display.
+      name: "Geist Mono",
+      cssVariable: "--font-geist-mono",
       provider: fontProviders.local(),
       options: {
         variants: [
           {
-            weight: 400,
+            weight: "100 900",
             style: "normal",
-            src: ["./src/assets/fonts/inter-regular.woff2"],
+            src: ["./src/assets/fonts/GeistMono-Variable.woff2"],
           },
         ],
       },

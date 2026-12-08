@@ -151,6 +151,9 @@ const fieldId = id ?? `range-${label ? slug(label) : "field"}`;
       &:active {
         cursor: grabbing;
       }
+      &:disabled {
+        cursor: not-allowed;
+      }
       &::-webkit-slider-thumb {
         appearance: none;
         width: var(--_handle);
