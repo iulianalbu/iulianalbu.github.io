@@ -7,7 +7,7 @@ import play from "@/assets/icons/play.svg";
 import pause from "@/assets/icons/pause.svg";
 import { slotContent } from "@/utils/slots.ts";
 
-type Emphasis = "primary" | "secondary";
+type Emphasis = "primary" | "secondary" | "carved";
 
 type Tag =
   | (Omit<HTMLAttributes<"a">, "type"> & {
@@ -194,6 +194,12 @@ const named = {
         --button-background-hover: var(--button-2-background-hover);
         --button-text-hover: var(--button-2-text-hover);
         --button-border-hover: var(--button-2-border-hover);
+      }
+      &.carved {
+        --button-text: var(--brand-500);
+        --button-background-hover: var(--button-background);
+        --button-border-hover: var(--button-border);
+        --button-text-hover: var(--light-100);
       }
       &.link {
         --button-background: transparent;

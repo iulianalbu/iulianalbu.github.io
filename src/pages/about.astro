@@ -157,7 +157,7 @@ const experience = [
       <Eyebrow>Contact</Eyebrow>
       <Heading maxWidth={17}><MeltText auto>Let's talk</MeltText></Heading>
       <ButtonWrapper>
-        <Button href="mailto:contact@iulianalbu.dev">
+        <Button href="mailto:contact@iulianalbu.dev" emphasis="carved">
           contact@iulianalbu.dev
         </Button>
         <Button href="https://github.com/iulianalbu" emphasis="secondary">
@@ -173,3 +173,10 @@ const experience = [
     </ContentWrapper>
   </Section>
 </Layout>
+
+<style>
+  /* Experience cards: only the button links, not the whole card. */
+  #experience :global(.button_wrap::after) {
+    content: none;
+  }
+</style>

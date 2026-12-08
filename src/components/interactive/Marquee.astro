@@ -156,9 +156,10 @@ const locals = `--_count: ${count}`;
       flex: 1 1 auto;
       min-width: 0;
       overflow: clip;
-      /* Room for descenders, which the clip and mask would otherwise cut. */
-      padding-block: 0.5em;
-      margin-block: -0.5em;
+      /* Room for descenders, which the clip and mask would otherwise cut. A
+         space token, not em: em here is body size, too small for heading items. */
+      padding-block: var(--space-6);
+      margin-block: calc(var(--space-6) * -1);
       /* The width the track measures itself against. */
       container-type: inline-size;
       mask-image: linear-gradient(
