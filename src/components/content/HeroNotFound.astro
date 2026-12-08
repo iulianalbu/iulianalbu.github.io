@@ -38,7 +38,10 @@ const { render = true, eyebrow, heading, text, class: className, ...rest } = Ast
   const rootSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const glyphSet = ".:-=+*#%";
-  const mono = "ui-monospace, SFMono-Regular, Menlo, monospace";
+  // Canvas can't read CSS variables, so resolve the site's Geist Mono family once.
+  const mono =
+    getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim() ||
+    "ui-monospace, monospace";
   // One abduction: the digits rise from the ground and vanish into the ship.
   const cycle = 7000;
   // 4×4 Bayer thresholds: ordered dithering holds still between frames, unlike error diffusion.

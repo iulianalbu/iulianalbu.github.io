@@ -14,9 +14,9 @@
 
   /* Typography primitives */
   --primary-family: var(--font-defonte, system-ui, sans-serif);
-  /* DeFonte is a blurred display face that smears at text sizes, so copy and UI use Geist Mono. */
+  /* DeFonte is a blurred display face that smears at text sizes, so body copy uses Geist Mono. */
   --body-family: var(--font-geist-mono, ui-monospace, monospace);
-  --button-family: var(--body-family);
+  --button-family: var(--font-defonte-normale, var(--primary-family));
   --primary-regular: 400;
   --primary-medium: 500;
   --primary-bold: 700;
@@ -71,7 +71,7 @@
   --display-letter-spacing: var(--letter-spacing-display);
   --display-text-transform: none;
   --display-margin-top: var(--space-7);
-  --display-margin-bottom: var(--space-6);
+  --display-margin-bottom: var(--space-8);
   --display-font-family: var(--primary-family);
   --display-font-weight: var(--primary-medium);
   --display-text-wrap: balance;
@@ -83,7 +83,7 @@
   --h1-letter-spacing: var(--letter-spacing-display);
   --h1-text-transform: none;
   --h1-margin-top: var(--space-7);
-  --h1-margin-bottom: var(--space-6);
+  --h1-margin-bottom: var(--space-8);
   --h1-font-family: var(--primary-family);
   --h1-font-weight: var(--primary-medium);
   --h1-text-wrap: balance;
@@ -95,7 +95,7 @@
   --h2-letter-spacing: var(--letter-spacing-display);
   --h2-text-transform: none;
   --h2-margin-top: var(--space-7);
-  --h2-margin-bottom: var(--space-5);
+  --h2-margin-bottom: var(--space-7);
   --h2-font-family: var(--primary-family);
   --h2-font-weight: var(--primary-medium);
   --h2-text-wrap: balance;
@@ -107,7 +107,7 @@
   --h3-letter-spacing: var(--letter-spacing-display);
   --h3-text-transform: none;
   --h3-margin-top: var(--space-6);
-  --h3-margin-bottom: var(--space-5);
+  --h3-margin-bottom: var(--space-7);
   --h3-font-family: var(--primary-family);
   --h3-font-weight: var(--primary-medium);
   --h3-text-wrap: balance;
@@ -119,7 +119,7 @@
   --h4-letter-spacing: var(--letter-spacing-display);
   --h4-text-transform: none;
   --h4-margin-top: var(--space-6);
-  --h4-margin-bottom: var(--space-4);
+  --h4-margin-bottom: var(--space-6);
   --h4-font-family: var(--primary-family);
   --h4-font-weight: var(--primary-medium);
   --h4-text-wrap: balance;
@@ -131,8 +131,8 @@
   --h5-letter-spacing: var(--letter-spacing-display);
   --h5-text-transform: none;
   --h5-margin-top: var(--space-5);
-  --h5-margin-bottom: var(--space-4);
-  /* Léger smears at small heading sizes (job titles, accordion items), so h5 uses the heavier Normale cut. */
+  --h5-margin-bottom: var(--space-6);
+  /* Léger smears at small heading sizes (job titles, accordion items), so h5 and h6 use the heavier Normale cut. */
   --h5-font-family: var(--font-defonte-normale, var(--primary-family));
   --h5-font-weight: var(--primary-medium);
   --h5-text-wrap: balance;
@@ -141,11 +141,11 @@
   --h6-min: 16;
   --h6-max: 18;
   --h6-line-height: var(--line-height-medium);
-  --h6-letter-spacing: var(--letter-spacing-normal);
+  --h6-letter-spacing: var(--letter-spacing-display);
   --h6-text-transform: none;
   --h6-margin-top: var(--space-5);
-  --h6-margin-bottom: var(--space-3);
-  --h6-font-family: var(--body-family);
+  --h6-margin-bottom: var(--space-5);
+  --h6-font-family: var(--font-defonte-normale, var(--primary-family));
   --h6-font-weight: var(--primary-medium);
   --h6-text-wrap: balance;
 
@@ -162,10 +162,10 @@
   --text-large-text-wrap: pretty;
 
   --text-main: clamp(var(--text-main-min) / 16 * 1rem, ((var(--text-main-min) - ((var(--text-main-max) - var(--text-main-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--text-main-max) - var(--text-main-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--text-main-max) / 16 * 1rem);
-  --text-main-min: 14;
+  --text-main-min: 16;
   --text-main-max: 16;
-  --text-main-line-height: var(--line-height-huge);
-  --text-main-letter-spacing: var(--letter-spacing-normal);
+  --text-main-line-height: 1.55;
+  --text-main-letter-spacing: 0.02em;
   --text-main-text-transform: none;
   --text-main-margin-top: var(--space-4);
   --text-main-margin-bottom: var(--space-4);
@@ -498,9 +498,9 @@ select:has(option[value=""]:checked) {
   outline-style: solid;
 }
 
-/* Phones flash tapped links and buttons in the browser's blue; use the brand lime instead. */
+/* No flash on tapped links and buttons; hover and focus styles already show the state. */
 * {
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {

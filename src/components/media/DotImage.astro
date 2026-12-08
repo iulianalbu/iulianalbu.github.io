@@ -88,6 +88,10 @@ const ratio = first && typeof first !== "string" ? `${first.width} / ${first.hei
 )}
 
 <script>
+  // Canvas can't read CSS variables, so resolve the site's Geist Mono family once.
+  const mono =
+    getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim() ||
+    "ui-monospace, monospace";
   const rootSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const glyphSet = ".:-=+*#%";
@@ -391,7 +395,7 @@ const ratio = first && typeof first !== "string" ? `${first.width} / ${first.hei
       const actx = atlas.getContext("2d")!;
       actx.scale(dpr, dpr);
       actx.fillStyle = color;
-      actx.font = `${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      actx.font = `${glyphSize}px ${mono}`;
       actx.textAlign = "center";
       actx.textBaseline = "middle";
       [...glyphSet].forEach((char, i) =>
@@ -474,7 +478,7 @@ const ratio = first && typeof first !== "string" ? `${first.width} / ${first.hei
         ctx.fillStyle = line;
         ctx.fillRect(split, 0, Math.max(1, size / 16), height);
         ctx.fillStyle = accent;
-        ctx.font = `${size * 0.6875}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.font = `${size * 0.6875}px ${mono}`;
         ctx.fillText(`SCAN ${String(Math.round(divider * 100)).padStart(3, "0")}`, split + size * 0.5, height * 0.86);
       }
     };
@@ -551,7 +555,6 @@ const ratio = first && typeof first !== "string" ? `${first.width} / ${first.hei
   };
 
   const nearMargin = "50% 0px";
-  const mono = "ui-monospace, SFMono-Regular, Menlo, monospace";
   type Detection = { label: string; box: [number, number, number, number] };
 
   // The hero's marks on a burned photo: glyphs scattered round the burnt margin, then

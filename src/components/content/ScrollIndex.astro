@@ -118,7 +118,7 @@ const { render = true, items = [], class: className, ...rest } = Astro.props;
     }
 
     .scroll-index_number {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-punc, var(--body-family));
       font-size: 0.75rem;
       .scroll-index_link[aria-current] & {
         color: var(--accent);

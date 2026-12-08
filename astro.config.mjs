@@ -19,7 +19,7 @@ export default defineConfig({
       options: {
         variants: [
           {
-            // Léger covers text and headings (400/500), keeping the light look.
+            // Léger covers headings (400/500), keeping the light look.
             weight: "100 500",
             style: "normal",
             src: ["./src/assets/fonts/DeFontePlus-Leger.woff2"],
@@ -49,6 +49,21 @@ export default defineConfig({
             weight: "400 500",
             style: "normal",
             src: ["./src/assets/fonts/DeFontePlus-Normale.woff2"],
+          },
+        ],
+      },
+    },
+    {
+      // Numbers only. SIL OFL 1.1, licence in Punc-OFL.txt.
+      name: "Punc",
+      cssVariable: "--font-punc",
+      provider: fontProviders.local(),
+      options: {
+        variants: [
+          {
+            weight: 400,
+            style: "normal",
+            src: ["./src/assets/fonts/Punc-Regular.otf"],
           },
         ],
       },
