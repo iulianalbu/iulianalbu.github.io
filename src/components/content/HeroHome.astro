@@ -11,7 +11,7 @@ import MeltText from "@/components/interactive/MeltText.astro";
 type Props = HTMLAttributes<"div"> & {
   /** Set to `false` to omit the component. */
   render?: boolean;
-  /** Eyebrow text. Decodes from random characters on load. */
+  /** Eyebrow text. Scrambles in from the centre outward on load and on hover. */
   eyebrow?: string;
   /** Heading lines. Each line slides up in turn; its letters melt together under a resting pointer. */
   lines?: string[];
@@ -87,32 +87,130 @@ const {
 )}
 
 <script>
-  const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ/_-";
+  const BAYER = [[0, 2], [3, 1]]; // 2x2 ordered-dither thresholds
+  const CELL = 2; // dither pixel size in CSS px
+  const CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+  // Solid on the outer edge, then 100% > 75% > 50% > 25% density toward the text.
+  function drawCursor(canvas: HTMLCanvasElement, w: number, h: number, color: string, mirror: boolean) {
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = color;
+    const cols = w / CELL, rows = h / CELL;
+    for (let cx = 0; cx < cols; cx++) {
+      const on = 4 - Math.floor(((mirror ? cols - 1 - cx : cx) / cols) * 4);
+      for (let cy = 0; cy < rows; cy++) {
+        if (BAYER[cy % 2][cx % 2] < on) ctx.fillRect(cx * CELL, cy * CELL, CELL, CELL);
+      }
+    }
+  }
+
+  // Scrambles each character, locking them from the centre outwards while two
+  // dithered blocks ride the resolving edge. Spaces and punctuation stay fixed.
+  function scrambleReveal(el: HTMLElement, finalText: string, { duration = 1400, charset = CHARSET, jitter = 0.08, tick = 40 } = {}) {
+    const chars = [...finalText];
+    const n = chars.length;
+    const c = (n - 1) / 2;
+    const rand = () => charset[Math.floor(Math.random() * charset.length)];
+
+    el.textContent = "";
+    const items = chars.map((ch, i) => {
+      const span = el.appendChild(document.createElement("span"));
+      const fixed = !/[\p{L}\p{N}]/u.test(ch);
+      span.textContent = fixed ? ch : rand();
+      const t = 0.1 + 0.85 * (Math.abs(i - c) / (c || 1)) + (Math.random() - 0.5) * 2 * jitter;
+      return { span, ch, fixed, done: false, lockAt: Math.min(1, Math.max(0.05, t)) * duration };
+    });
+    const left = el.appendChild(document.createElement("canvas"));
+    const right = el.appendChild(document.createElement("canvas"));
+    left.className = right.className = "hero-home_dither";
+
+    const fadeIn = 80, fadeOut = 160;
+    const edgeAt = 0.95 * duration; // the front reaches the first and last character
+    const end = Math.max(duration, edgeAt + fadeOut);
+
+    return new Promise<void>((resolve) => {
+      let start: number | undefined, lastTick = -Infinity, cw = 0;
+      const last = items[n - 1].span;
+      const frame = (now: number) => {
+        start ??= now;
+        const t = now - start;
+
+        // Measured each frame so font swaps and resizes stay aligned.
+        const width = (last.offsetLeft + last.offsetWidth) / n;
+        if (width !== cw) {
+          cw = width;
+          const w = Math.max(4, Math.round(cw / CELL) * CELL);
+          const h = Math.round(el.offsetHeight / CELL) * CELL;
+          const color = getComputedStyle(el).color;
+          drawCursor(left, w, h, color, false);
+          drawCursor(right, w, h, color, true);
+        }
+
+        const reroll = t - lastTick >= tick;
+        if (reroll) lastTick = t;
+        for (const it of items) {
+          if (it.fixed || it.done) continue;
+          if (t >= it.lockAt) {
+            it.span.textContent = it.ch;
+            it.span.style.opacity = "";
+            it.done = true;
+          } else if (reroll) {
+            it.span.textContent = rand();
+            it.span.style.opacity = String(0.6 + Math.random() * 0.4);
+          }
+        }
+
+        // Front in character slots: starts at the centre, ends one slot past each edge.
+        const f = Math.min(1, Math.max(0, (t / duration - 0.1) / 0.85));
+        left.style.transform = `translate(${Math.round((c - 0.5 - f * (c + 0.5)) * cw)}px, -50%)`;
+        right.style.transform = `translate(${Math.round((c + 0.5 + f * (c + 0.5)) * cw)}px, -50%)`;
+        const opacity = Math.min(1, t / fadeIn) * (t < edgeAt ? 1 : Math.max(0, 1 - (t - edgeAt) / fadeOut));
+        left.style.opacity = right.style.opacity = String(opacity);
+
+        if (t < end) requestAnimationFrame(frame);
+        else {
+          left.remove();
+          right.remove();
+          resolve();
+        }
+      };
+      requestAnimationFrame(frame);
+    });
+  }
 
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.querySelectorAll<HTMLElement>(".hero-home_decode").forEach((el) => {
       const text = el.dataset.text ?? "";
-      const duration = 1400;
-      const startTime = performance.now();
-      const step = (time: number) => {
-        const progress = Math.min(1, (time - startTime) / duration);
-        const settled = Math.floor(progress * text.length);
-        el.textContent = [...text]
-          .map((char, i) =>
-            i < settled || char === " "
-              ? char
-              : glyphs[Math.floor(Math.random() * glyphs.length)],
-          )
-          .join("");
-        if (progress < 1) requestAnimationFrame(step);
+      let playing: Promise<void> | null = null;
+      const play = () => {
+        playing ??= scrambleReveal(el, text).finally(() => (playing = null));
       };
-      requestAnimationFrame(step);
+      play();
+      (el.closest(".eyebrow_wrap") ?? el).addEventListener("mouseenter", play);
     });
   }
 </script>
 
 <style is:global>
   @layer components {
+    .hero-home_decode {
+      position: relative;
+      display: inline-block;
+      white-space: pre;
+    }
+
+    .hero-home_dither {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      opacity: 0;
+      pointer-events: none;
+      image-rendering: pixelated;
+    }
+
     .hero-home_decode::after {
       content: "_";
       color: var(--accent-ink);
